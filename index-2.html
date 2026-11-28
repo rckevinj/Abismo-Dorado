@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ABISMO DORADO — Descenso de Fortuna</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Cinzel:wght@700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --app-height: 100dvh;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow-x: hidden;
+      background-color: #07090f;
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Contenedor maestro adaptable al viewport real del dispositivo */
+    #appShell {
+      width: 100%;
+      height: var(--app-height);
+      min-height: var(--app-height);
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Si la pantalla es ultra-corta (< 560px de alto), permitir scroll fluido para no cortar botones */
+    @media (max-height: 559px) {
+      #appShell {
+        height: auto;
+        min-height: var(--app-height);
+        overflow-y: auto;
+      }
+      #canvasStage {
+        min-height: 290px !important;
+      }
+    }
+
+    /* En pantallas anchas (>= 860px: tablets horizontales, laptops y escritorio), diseño en 2 columnas */
+    @media (min-width: 860px) and (min-height: 560px) {
+      #mainWorkspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(340px, 410px);
+        gap: 1rem;
+        padding: 0.75rem 1.25rem 1rem;
+      }
+      #controlDock {
+        border-radius: 1.5rem;
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        height: 100%;
+        justify-content: space-between;
+      }
+      #canvasStage {
+        border-radius: 1.5rem;
+        border: 1px solid rgba(148, 163, 184, 0.16);
+      }
+    }
+
+    .surface-card {
+      background: linear-gradient(170deg, rgba(18, 24, 37, 0.96) 0%, rgba(10, 14, 22, 0.98) 100%);
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 55%, #d97706 100%);
+      color: #160e02;
+      font-weight: 800;
+      border: 1px solid rgba(254, 240, 138, 0.65);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn-gold:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    .btn-gold:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      filter: grayscale(0.75);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 60%, #047857 100%);
+      color: #022014;
+      font-weight: 800;
+      border: 1px solid rgba(167, 243, 208, 0.55);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .btn-emerald:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+    .btn-emerald:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      filter: grayscale(0.8);
+    }
+
+    .risk-tab {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      color: #94a3b8;
+      transition: all 0.14s ease;
+    }
+    .risk-tab.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(217, 119, 6, 0.12));
+      border-color: #fbbf24;
+      color: #fef08a;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
+    }
+    .risk-tab:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .quick-btn {
+      background: #172033;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #e2e8f0;
+    }
+    .quick-btn:active:not(:disabled) {
+      transform: scale(0.94);
+      background: #222f4a;
+    }
+    .quick-btn:disabled {
+      opacity: 0.4;
+    }
+
+    /* Ocultar flechas de input numérico y evitar zoom automático en iOS (font-size >= 16px) */
+    input[type="number"] {
+      font-size: 16px;
+      -moz-appearance: textfield;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* Ocultar scrollbar en la tira de historial */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* ===== REDISEÑO CASINO (solo visual) ===== */
+    html,body{background:#0d0522}
+    #appShell{background:radial-gradient(120% 70% at 50% 0%,#3b1480 0%,#1a0838 55%,#0d0522 100%)}
+    #appShell header{background:linear-gradient(180deg,#3d1585,#1f0a4f)!important;border-bottom-color:#fbbf24!important;position:relative;box-shadow:0 4px 18px rgba(124,58,237,.55)}
+    #appShell header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:linear-gradient(90deg,transparent,#fde047,transparent);pointer-events:none}
+    #appShell header .border-t{border-color:rgba(253,224,71,.25)!important}
+    #appShell h1{font-family:'Lilita One','Cinzel',serif;letter-spacing:.03em;background:linear-gradient(180deg,#fffbd0,#fde047 45%,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 2px 0 #7c2d12) drop-shadow(0 0 8px rgba(253,224,71,.55))}
+    #appShell [class*="from-amber-400"]{box-shadow:0 0 14px #fbbf24,inset 0 2px 0 rgba(255,255,255,.7)!important}
+    #appShell [class*="bg-[#121826]"]{background:linear-gradient(180deg,#2d1269,#1a0a42)!important;border-color:rgba(250,204,21,.6)!important}
+    #appShell [class*="bg-[#090d16]"],#demoModal [class*="bg-[#090d16]"]{background:#12062f!important;border-color:rgba(167,139,250,.4)!important}
+    #appShell [class*="bg-slate-950/80"]{background:linear-gradient(180deg,rgba(61,21,133,.92),rgba(26,8,56,.92))!important;border-color:#facc15!important;box-shadow:0 0 10px rgba(250,204,21,.35)}
+    #appShell .text-slate-400,#demoModal .text-slate-400{color:#c4b5fd!important}
+    #balanceDisplay{color:#fff3a8;text-shadow:0 0 10px rgba(253,224,71,.8)}
+    .surface-card{background:linear-gradient(170deg,#2f1273 0%,#190a42 100%);box-shadow:0 -8px 30px rgba(0,0,0,.55),inset 0 2px 0 rgba(253,224,71,.7)}
+    #appShell #controlDock{border-color:rgba(250,204,21,.55)}
+    #demoModal .surface-card{border-color:#facc15;box-shadow:0 0 40px rgba(168,85,247,.6),inset 0 2px 0 rgba(253,224,71,.7)}
+    .btn-gold,.btn-emerald{position:relative;overflow:hidden;text-shadow:0 1px 0 rgba(255,255,255,.5)}
+    .btn-gold{background:linear-gradient(180deg,#fff08a 0%,#fbbf24 40%,#f59e0b 62%,#d97706 100%);color:#3b1a00;border:1px solid #fff3a8;box-shadow:0 4px 0 #92400e,0 8px 20px rgba(245,158,11,.5),inset 0 1px 0 #fff}
+    .btn-emerald{background:linear-gradient(180deg,#bbf7d0 0%,#22c55e 40%,#16a34a 62%,#15803d 100%);color:#052e16;border:1px solid #d9ffe6;box-shadow:0 4px 0 #14532d,0 8px 20px rgba(34,197,94,.5),inset 0 1px 0 #fff}
+    .btn-gold::before,.btn-emerald::before{content:"";position:absolute;left:0;right:0;top:0;height:48%;background:linear-gradient(rgba(255,255,255,.6),rgba(255,255,255,.04));pointer-events:none}
+    .btn-gold::after,.btn-emerald::after{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent);transform:skewX(-20deg);animation:sweep 2.8s ease-in-out infinite;pointer-events:none}
+    .btn-gold>*,.btn-emerald>*{position:relative;z-index:1}
+    .btn-gold:active:not(:disabled),.btn-emerald:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #92400e,0 3px 10px rgba(245,158,11,.4)}
+    #newExpeditionBtn,#excavateBtn{animation:glowp 1.6s ease-in-out infinite}
+    .risk-tab{background:linear-gradient(180deg,#2d1269,#1a0a42);border-color:rgba(167,139,250,.4);color:#c4b5fd}
+    .risk-tab.active{background:linear-gradient(180deg,rgba(250,204,21,.32),rgba(124,58,237,.35));border-color:#fde047;color:#fff;box-shadow:0 0 16px rgba(253,224,71,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+    .quick-btn{background:linear-gradient(180deg,#5b2bb8,#341390);border-color:rgba(253,224,71,.5);color:#fff3a8}
+    .quick-btn:active:not(:disabled){background:#7c3aed}
+    #canvasStage{box-shadow:inset 0 0 40px rgba(124,58,237,.6)}
+    #canvasStage::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;border:4px dotted #fde047;filter:drop-shadow(0 0 4px #f59e0b);animation:bulbs 1.1s steps(1) infinite;z-index:4}
+    #winFx{position:absolute;inset:0;z-index:6;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s;overflow:hidden}
+    #winFx.on{opacity:1}
+    #winFx::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(88,28,170,.5),rgba(12,0,36,.82))}
+    #winFx.bust::before{background:radial-gradient(circle,rgba(127,29,29,.5),rgba(20,0,10,.85))}
+    #winFx .rays{position:absolute;left:50%;top:50%;width:200vmax;height:200vmax;margin:-100vmax 0 0 -100vmax;background:repeating-conic-gradient(rgba(255,221,87,.3) 0 7deg,transparent 7deg 20deg);animation:spin 9s linear infinite}
+    #winFx.bust .rays{display:none}
+    #winFx .wf-box{position:relative;text-align:center;animation:wfpop .6s cubic-bezier(.2,1.6,.4,1) both}
+    #winFx.bust .wf-box{animation:wfpop .4s ease-out both,shk .35s linear 2}
+    .wf-title{font-family:'Lilita One','Plus Jakarta Sans',sans-serif;font-size:clamp(26px,9vw,64px);line-height:1.05;background:linear-gradient(180deg,#fffbd0,#fde047 45%,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #7c2d12) drop-shadow(0 0 16px rgba(253,224,71,.85))}
+    #winFx[data-tier="2"] .wf-title,#winFx[data-tier="3"] .wf-title{background:linear-gradient(90deg,#fde047,#ffffff,#f59e0b,#ffffff,#fde047);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:rb 1.2s linear infinite}
+    #winFx.bust .wf-title{background:linear-gradient(180deg,#fecaca,#ef4444 55%,#991b1b);-webkit-background-clip:text;background-clip:text}
+    .wf-amt{font-family:'Lilita One','Plus Jakarta Sans',sans-serif;font-size:clamp(22px,7vw,46px);color:#fff;text-shadow:0 3px 0 #b45309,0 0 18px rgba(253,224,71,.9)}
+    #winFx.bust .wf-amt{text-shadow:0 3px 0 #7f1d1d,0 0 18px rgba(248,113,113,.9)}
+    .wf-mult{display:inline-block;margin-top:6px;padding:2px 14px;border-radius:999px;background:linear-gradient(#a855f7,#6d28d9);border:2px solid #fde047;font:800 clamp(12px,3.6vw,18px) 'JetBrains Mono',monospace;color:#fff}
+    .wf-mult:empty{display:none}
+    .btn-violet{background:linear-gradient(180deg,#e9d5ff 0%,#a855f7 40%,#7e22ce 62%,#581c87 100%);color:#fff;border-color:#f3e8ff;box-shadow:0 4px 0 #3b0764,0 8px 20px rgba(168,85,247,.5),inset 0 1px 0 #fff;text-shadow:0 1px 0 rgba(0,0,0,.45)}
+    .mini-btn{font:800 9px 'Plus Jakarta Sans',sans-serif;line-height:1.5;padding:0 8px;border-radius:999px;background:linear-gradient(180deg,#5b2bb8,#341390);border:1px solid rgba(253,224,71,.6);color:#fde68a}
+    .mini-btn:active{background:#7c3aed}
+    #openDemoModalBtn{box-shadow:0 2px 0 #92400e,0 4px 10px rgba(245,158,11,.4),inset 0 1px 0 #fff}
+    #historyModal .surface-card,#rulesModal .surface-card{border-color:#facc15;box-shadow:0 0 40px rgba(168,85,247,.6),inset 0 2px 0 rgba(253,224,71,.7)}
+    #historyModal .text-slate-400,#rulesModal .text-slate-400{color:#c4b5fd!important}
+    .modal-title{font-family:'Lilita One','Cinzel',serif;font-size:1.25rem;letter-spacing:.03em;color:#fde047;text-shadow:0 2px 0 #7c2d12}
+    @keyframes sweep{0%,55%{left:-60%}100%{left:130%}}
+    @keyframes glowp{50%{box-shadow:0 4px 0 #92400e,0 0 28px 6px rgba(253,224,71,.85),inset 0 1px 0 #fff}}
+    @keyframes bulbs{0%{border-color:#fde047}50%{border-color:#f472b6}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes wfpop{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+    @keyframes rb{to{background-position:200% 0}}
+    @keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+    @media (prefers-reduced-motion:reduce){#winFx .rays,#canvasStage::after,.btn-gold::after,.btn-emerald::after,#newExpeditionBtn,#excavateBtn{animation:none}}
+  </style>
+</head>
+<body>
+
+  <div id="appShell">
+    <!-- BARRA SUPERIOR COMPACTA: Marca, Saldo de Prueba y Sonido -->
+    <header class="w-full bg-[#0b0f18]/95 border-b border-slate-800/90 px-3 sm:px-5 py-2 shrink-0 z-20">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+        <!-- Título -->
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-700 flex items-center justify-center text-slate-950 font-black text-base shrink-0 shadow-md shadow-amber-500/20">
+            ⛏️
+          </div>
+          <div class="flex flex-col gap-0.5 shrink-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-display text-sm sm:text-lg font-black tracking-wide text-amber-300 whitespace-nowrap">ABISMO DORADO</h1>
+              <span class="hidden sm:inline-block text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">RTP 96%</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="openHistoryBtn" class="mini-btn">Historial</button>
+              <button id="openRulesBtn" class="mini-btn">Reglas</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saldo + Botón Monto de Prueba + Audio -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div class="flex items-center gap-2 bg-[#121826] border border-slate-700/80 rounded-xl px-2.5 py-1 sm:px-3 sm:py-1.5">
+            <div class="leading-none">
+              <span class="block text-[9px] font-extrabold uppercase tracking-wider text-sky-300">
+                MODO PRUEBA
+              </span>
+              <span class="mono text-xs sm:text-base font-extrabold text-white">
+                $<span id="balanceDisplay">1,000.00</span>
+              </span>
+            </div>
+            <button id="openDemoModalBtn" class="btn-gold rounded-lg px-1.5 py-1 text-[9px] sm:text-[10px] leading-tight text-center w-[58px] sm:w-auto">
+              💰 Monto de prueba
+            </button>
+          </div>
+
+          <button id="muteBtn" aria-label="Sonido" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#121826] border border-slate-700/80 flex items-center justify-center text-slate-300">
+            <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+            </svg>
+            <svg id="soundOffIcon" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+    </header>
+
+    <!-- ÁREA CENTRAL ADAPTABLE (Canvas del Pozo + Panel de Apuestas) -->
+    <main id="mainWorkspace" class="flex-1 min-h-0 w-full max-w-7xl mx-auto flex flex-col">
+
+      <!-- ESCENARIO DEL POZO SUBTERRÁNEO (Se adapta exactamente al espacio restante) -->
+      <section id="canvasStage" class="relative flex-1 min-h-[210px] w-full overflow-hidden bg-[#060911]">
+        <canvas id="shaftCanvas" class="block w-full h-full"></canvas>
+        <div id="winFx" aria-hidden="true" data-tier="0"><div class="rays"></div><div class="wf-box"><div id="wfTitle" class="wf-title"></div><div id="wfAmt" class="wf-amt"></div><div id="wfMult" class="wf-mult"></div></div></div>
+
+        <!-- Estado superior flotante dentro del pozo -->
+        <div class="pointer-events-none absolute top-2 left-2.5 right-2.5 flex items-center justify-between gap-2">
+          <div class="px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur-sm border border-slate-700/60 text-[11px] sm:text-xs font-bold text-slate-200 flex items-center gap-1.5 truncate">
+            <span id="bannerDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span id="bannerText" class="truncate">Elige tu apuesta y desciende</span>
+          </div>
+          <div class="px-2.5 py-1 rounded-lg bg-slate-950/80 backdrop-blur-sm border border-slate-700/60 mono text-[11px] sm:text-xs font-extrabold text-amber-300 shrink-0">
+            NV <span id="canvasLevelTag">1</span>/12
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL DE APUESTA Y CONTROLES (Ergonómico en móvil y completo en escritorio) -->
+      <section id="controlDock" class="surface-card border-t border-slate-800/90 px-3 sm:px-4 py-2.5 sm:py-4 shrink-0 flex flex-col gap-2 sm:gap-3.5 z-20">
+
+        <!-- Fila 1: Selector de Riesgo / Volatilidad (4 modos) -->
+        <div>
+          <div class="flex items-center justify-between text-[10px] sm:text-xs font-bold text-slate-400 mb-1">
+            <span>RIESGO (MÁS RIESGO = MAYOR PAGO)</span>
+            <span id="riskOddsSummary" class="mono text-amber-300">75% éxito &bull; 1.28x</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5" id="riskSelectorGrid">
+            <button data-risk="low" class="risk-tab active rounded-xl py-1.5 px-1 sm:py-2 sm:px-2 text-center">
+              <div class="text-[11px] sm:text-xs font-extrabold leading-tight">Bajo</div>
+              <div class="mono text-[10px] sm:text-[11px] font-bold text-emerald-400">1.28x</div>
+            </button>
+            <button data-risk="medium" class="risk-tab rounded-xl py-1.5 px-1 sm:py-2 sm:px-2 text-center">
+              <div class="text-[11px] sm:text-xs font-extrabold leading-tight">Medio</div>
+              <div class="mono text-[10px] sm:text-[11px] font-bold text-sky-400">1.44x</div>
+            </button>
+            <button data-risk="high" class="risk-tab rounded-xl py-1.5 px-1 sm:py-2 sm:px-2 text-center">
+              <div class="text-[11px] sm:text-xs font-extrabold leading-tight">50/50</div>
+              <div class="mono text-[10px] sm:text-[11px] font-bold text-amber-400">1.92x</div>
+            </button>
+            <button data-risk="extreme" class="risk-tab rounded-xl py-1.5 px-1 sm:py-2 sm:px-2 text-center">
+              <div class="text-[11px] sm:text-xs font-extrabold leading-tight">Extremo</div>
+              <div class="mono text-[10px] sm:text-[11px] font-bold text-rose-400">2.88x</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Fila 2: Monto de Apuesta + Telemetría Compacta -->
+        <div class="grid grid-cols-12 gap-2 items-center">
+          <!-- Input de apuesta -->
+          <div class="col-span-7 sm:col-span-12">
+            <div class="flex items-center justify-between text-[10px] font-bold text-slate-400 mb-1">
+              <span>APUESTA ($)</span>
+              <span class="mono hidden sm:inline">Máx: $<span id="maxBetHint">1,000.00</span></span>
+            </div>
+            <div class="flex items-center bg-[#090d16] border border-slate-700/80 rounded-xl p-1 focus-within:border-amber-400/70">
+              <span class="pl-2 pr-0.5 mono font-extrabold text-amber-400 text-sm">$</span>
+              <input id="betInput" type="number" inputmode="decimal" step="1" min="1" value="25" class="w-full min-w-0 bg-transparent mono font-extrabold text-white focus:outline-none px-1" />
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="betHalfBtn" class="quick-btn rounded-lg px-2 py-1 text-[11px] font-extrabold mono">½</button>
+                <button id="betDoubleBtn" class="quick-btn rounded-lg px-2 py-1 text-[11px] font-extrabold mono">2x</button>
+                <button id="betMaxBtn" class="quick-btn rounded-lg px-2 py-1 text-[11px] font-extrabold">MÁX</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multiplicador y Pago en vivo -->
+          <div class="col-span-5 sm:col-span-12 bg-[#090d16] border border-slate-800 rounded-xl px-2.5 py-1.5 sm:p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between justify-center">
+            <div class="flex items-center justify-between sm:block">
+              <span class="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">Mult:</span>
+              <span id="currentMultText" class="mono text-xs sm:text-base font-extrabold text-amber-300">1.00x</span>
+            </div>
+            <div class="flex items-center justify-between sm:block mt-0.5 sm:mt-0">
+              <span class="text-[9px] sm:text-[10px] font-bold uppercase text-slate-400">Premio:</span>
+              <span id="livePayoutText" class="mono text-xs sm:text-base font-extrabold text-emerald-400">$0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabla de escalera de pagos (visible en pantallas grandes >= 860px) -->
+        <div class="hidden lg:block bg-[#090d16]/90 border border-slate-800/90 rounded-2xl p-3">
+          <div class="flex items-center justify-between text-[11px] font-bold text-slate-400 mb-2">
+            <span>ESCALERA DE MULTIPLICADORES</span>
+            <span class="mono text-amber-300">Sig: <span id="nextMultText">1.28x</span></span>
+          </div>
+          <div id="desktopLadderGrid" class="grid grid-cols-4 gap-1.5"></div>
+        </div>
+
+        <!-- Fila 3: Botones Principales de Acción -->
+        <div>
+          <!-- Estado Inactivo -->
+          <button id="newExpeditionBtn" class="btn-gold w-full py-3 sm:py-3.5 px-4 rounded-xl text-sm sm:text-base tracking-wider flex items-center justify-center gap-2">
+            <span>⛏️</span>
+            <span>NUEVA APUESTA</span>
+          </button>
+
+          <!-- Estado Activo (EXCAVAR + RETIRAR lado a lado en móvil para máxima comodidad) -->
+          <div id="activeControlsGroup" class="hidden grid grid-cols-2 gap-2">
+            <div class="flex gap-1.5 min-w-0">
+              <button id="excavateBtn" class="btn-gold flex-1 min-w-0 py-3 sm:py-3.5 px-1.5 rounded-xl text-[11px] sm:text-sm tracking-wide flex items-center justify-center gap-1">
+                <span>⛏️</span>
+                <span class="truncate">PICAR AUTO</span>
+              </button>
+              <button id="autoCountBtn" aria-label="Veces automáticas" class="btn-gold btn-violet w-11 sm:w-12 shrink-0 py-3 sm:py-3.5 rounded-xl mono text-sm sm:text-base flex items-center justify-center"><span>×1</span></button>
+            </div>
+
+            <button id="cashOutBtn" class="btn-emerald py-3 sm:py-3.5 px-3 rounded-xl text-xs sm:text-sm tracking-wide flex items-center justify-center gap-1.5" disabled>
+              <span>💰</span>
+              <span id="cashOutBtnLabel" class="truncate">RETIRAR $0.00</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: Monto de Prueba -->
+  <div id="demoModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md hidden">
+    <div class="surface-card border border-slate-700/80 max-w-sm w-full rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">
+            SALDO FICTICIO
+          </span>
+          <h2 class="font-display text-lg sm:text-xl font-black text-white mt-1">MONTO DE PRUEBA</h2>
+        </div>
+        <button id="closeDemoModalBtn" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Recarga tu saldo virtual al instante para probar las probabilidades y multiplicadores del juego.
+      </p>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button data-preset="100" class="preset-demo-btn quick-btn rounded-xl py-2.5 px-2 text-center">
+          <div class="mono text-sm font-extrabold text-amber-300">$100</div>
+          <div class="text-[10px] text-slate-400">Rápido</div>
+        </button>
+        <button data-preset="1000" class="preset-demo-btn quick-btn rounded-xl py-2.5 px-2 text-center">
+          <div class="mono text-sm font-extrabold text-amber-300">$1,000</div>
+          <div class="text-[10px] text-slate-400">Estándar</div>
+        </button>
+        <button data-preset="10000" class="preset-demo-btn quick-btn rounded-xl py-2.5 px-2 text-center">
+          <div class="mono text-sm font-extrabold text-amber-300">$10,000</div>
+          <div class="text-[10px] text-slate-400">Alto</div>
+        </button>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold text-slate-400 mb-1">O ESCRIBE UN MONTO ($)</label>
+        <div class="flex gap-2">
+          <input id="customDemoInput" type="number" inputmode="decimal" min="1" max="10000000" value="2500" class="w-full bg-[#090d16] border border-slate-700 rounded-xl px-3 py-2.5 mono font-extrabold text-white focus:outline-none focus:border-amber-400" />
+          <button id="applyCustomDemoBtn" class="btn-gold rounded-xl px-4 py-2.5 text-xs whitespace-nowrap">
+            CARGAR
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Historial -->
+  <div id="historyModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md hidden">
+    <div class="surface-card border border-slate-700/80 max-w-sm w-full rounded-3xl p-5 flex flex-col gap-3" style="max-height:85vh">
+      <div class="flex items-center justify-between">
+        <h2 class="modal-title">HISTORIAL</h2>
+        <button id="closeHistoryBtn" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div id="historySummary" class="mono text-[11px] text-amber-300"></div>
+      <div id="historyList" class="flex flex-col gap-1.5 overflow-y-auto min-h-0 flex-1 no-scrollbar"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Reglas -->
+  <div id="rulesModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md hidden">
+    <div class="surface-card border border-slate-700/80 max-w-sm w-full rounded-3xl p-5 flex flex-col gap-3" style="max-height:85vh">
+      <div class="flex items-center justify-between">
+        <h2 class="modal-title">REGLAS</h2>
+        <button id="closeRulesBtn" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div class="overflow-y-auto min-h-0 flex-1 no-scrollbar text-xs text-slate-200 leading-relaxed space-y-2.5">
+        <p><b class="text-amber-300">Objetivo:</b> baja por el abismo de 12 niveles eligiendo vetas seguras y retira tu premio antes de topar con una trampa.</p>
+        <ol class="list-decimal pl-4 space-y-1">
+          <li>Elige el riesgo y tu apuesta (mínimo $1, máximo tu saldo).</li>
+          <li>Pulsa <b>NUEVA APUESTA</b>: se descuenta la apuesta.</li>
+          <li>Toca una veta del nivel actual para picar: se revela al instante si es oro o trampa y puedes seguir bajando. <b>PICAR AUTO</b> pica vetas al azar por ti; el botón ×1…×5 elige cuántas veces seguidas (máximo 5) y se detiene si aparece una trampa.</li>
+          <li>Veta segura: subes un nivel y tu multiplicador crece. Trampa: pierdes la apuesta.</li>
+          <li><b>RETIRAR</b> cobra apuesta × multiplicador actual (necesitas al menos un nivel superado). Si completas los 12 niveles, se cobra solo.</li>
+        </ol>
+        <div>
+          <b class="text-amber-300">Modos de riesgo</b>
+          <div class="mono text-[11px] mt-1 space-y-0.5">
+            <div>Bajo · 4 vetas, 1 trampa · 75% · 1.28x por nivel</div>
+            <div>Medio · 3 vetas, 1 trampa · 66.7% · 1.44x por nivel</div>
+            <div>50/50 · 2 vetas, 1 trampa · 50% · 1.92x por nivel</div>
+            <div>Extremo · 3 vetas, 2 trampas · 33.3% · 2.88x por nivel</div>
+          </div>
+        </div>
+        <p>El multiplicador de cada nivel es (0.96 ÷ probabilidad de acierto) elevado al nivel alcanzado. El retorno teórico al jugador (RTP) es 96%.</p>
+        <p>Es un juego de entretenimiento con saldo ficticio ("Monto de prueba"). Tu saldo y tu historial se guardan en este navegador.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. GESTIÓN UNIVERSAL DEL VIEWPORT MÓVIL / PC
+      // ==========================================
+      function syncViewportHeight() {
+        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        document.documentElement.style.setProperty('--app-height', `${vh}px`);
+      }
+      syncViewportHeight();
+      window.addEventListener('resize', syncViewportHeight);
+      window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 120));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+      }
+
+      // ==========================================
+      // 2. MOTOR DE AUDIO WEB AUDIO API
+      // ==========================================
+      class CasinoAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66];
+        }
+
+        init() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        playPickaxe() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(195, now);
+          osc.frequency.exponentialRampToValueAtTime(60, now + 0.08);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+
+        playGemWin(levelIndex) {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const freq = this.notes[Math.min(levelIndex, this.notes.length - 1)];
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.14);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        }
+
+        playTrapBoom() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(135, now);
+          osc.frequency.exponentialRampToValueAtTime(30, now + 0.5);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.56);
+        }
+
+        playCashOutCascade() {
+          if (this.muted) return;
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const chord = [523.25, 659.25, 783.99, 1046.50];
+          chord.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * 0.05);
+            gain.gain.setValueAtTime(0.16, now + idx * 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.35);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.05);
+            osc.stop(now + idx * 0.05 + 0.36);
+          });
+        }
+      }
+
+      // ==========================================
+      // 3. MATEMÁTICA DE PROBABILIDADES Y PAGOS (RTP 96%)
+      // ==========================================
+      const RTP = 0.96;
+      const MAX_LEVELS = 12;
+
+      const RISK_MODES = {
+        low: { key: 'low', name: 'Bajo', cols: 4, traps: 1, safe: 3 },
+        medium: { key: 'medium', name: 'Medio', cols: 3, traps: 1, safe: 2 },
+        high: { key: 'high', name: '50/50', cols: 2, traps: 1, safe: 1 },
+        extreme: { key: 'extreme', name: 'Extremo', cols: 3, traps: 2, safe: 1 }
+      };
+
+      function getStepFactor(mode) {
+        return RTP / (mode.safe / mode.cols);
+      }
+
+      function getMultiplierForLevel(mode, completedLevels) {
+        if (completedLevels <= 0) return 1.0;
+        return Number(Math.pow(getStepFactor(mode), completedLevels).toFixed(2));
+      }
+
+      // ==========================================
+      // 4. ESTADO DEL JUEGO
+      // ==========================================
+      const STORAGE_KEY = 'abismo_dorado_universal_v1';
+
+      function loadBalance() {
+        try {
+          const val = parseFloat(localStorage.getItem(STORAGE_KEY));
+          if (!isNaN(val) && val >= 0) return val;
+        } catch (e) {}
+        return 1000.00;
+      }
+
+      function saveBalance(val) {
+        try {
+          localStorage.setItem(STORAGE_KEY, val.toFixed(2));
+        } catch (e) {}
+      }
+
+      const HIST_KEY = 'abismo_dorado_hist_v1';
+      function loadHistory() {
+        try {
+          const h = JSON.parse(localStorage.getItem(HIST_KEY));
+          if (Array.isArray(h)) return h.slice(0, 200);
+        } catch (e) {}
+        return [];
+      }
+
+      const state = {
+        balance: loadBalance(),
+        displayBalance: loadBalance(),
+        betAmount: 25,
+        riskKey: 'low',
+        phase: 'idle', // 'idle' | 'playing' | 'digging' | 'busted' | 'cashed'
+        currentLevel: 0,
+        plan: [],
+        autoCount: 1,
+        autoRun: false,
+        autoLeft: 0,
+        rows: [],
+        hoveredTileIdx: -1,
+        history: loadHistory(),
+        cameraY: 0,
+        targetCameraY: 0,
+        shake: 0,
+        flashAlpha: 0,
+        flashColor: '#fbbf24',
+        explorer: {
+          x: 0,
+          targetX: 0,
+          squashX: 1,
+          squashY: 1,
+          state: 'idle'
+        }
+      };
+
+      const audio = new CasinoAudio();
+      const particles = [];
+      const flyingCoins = [];
+      const floatingTexts = [];
+      const bgCrystals = [];
+      const tileRects = [];
+
+      // ==========================================
+      // 5. REFERENCIAS DOM Y RESIZE OBSERVER DEL CANVAS
+      // ==========================================
+      const balanceDisplay = document.getElementById('balanceDisplay');
+      const maxBetHint = document.getElementById('maxBetHint');
+      const betInput = document.getElementById('betInput');
+      const betHalfBtn = document.getElementById('betHalfBtn');
+      const betDoubleBtn = document.getElementById('betDoubleBtn');
+      const betMaxBtn = document.getElementById('betMaxBtn');
+
+      const riskSelectorGrid = document.getElementById('riskSelectorGrid');
+      const riskButtons = riskSelectorGrid.querySelectorAll('.risk-tab');
+      const riskOddsSummary = document.getElementById('riskOddsSummary');
+
+      const currentMultText = document.getElementById('currentMultText');
+      const nextMultText = document.getElementById('nextMultText');
+      const livePayoutText = document.getElementById('livePayoutText');
+      const desktopLadderGrid = document.getElementById('desktopLadderGrid');
+
+      const newExpeditionBtn = document.getElementById('newExpeditionBtn');
+      const activeControlsGroup = document.getElementById('activeControlsGroup');
+      const excavateBtn = document.getElementById('excavateBtn');
+      const autoCountBtn = document.getElementById('autoCountBtn');
+      const cashOutBtn = document.getElementById('cashOutBtn');
+      const cashOutBtnLabel = document.getElementById('cashOutBtnLabel');
+
+      const historyPills = document.getElementById('historyList');
+      const historySummary = document.getElementById('historySummary');
+      const bannerDot = document.getElementById('bannerDot');
+      const bannerText = document.getElementById('bannerText');
+      const canvasLevelTag = document.getElementById('canvasLevelTag');
+
+      const openDemoModalBtn = document.getElementById('openDemoModalBtn');
+      const demoModal = document.getElementById('demoModal');
+      const closeDemoModalBtn = document.getElementById('closeDemoModalBtn');
+      const customDemoInput = document.getElementById('customDemoInput');
+      const applyCustomDemoBtn = document.getElementById('applyCustomDemoBtn');
+      const presetDemoBtns = document.querySelectorAll('.preset-demo-btn');
+
+      const muteBtn = document.getElementById('muteBtn');
+      const soundOnIcon = document.getElementById('soundOnIcon');
+      const soundOffIcon = document.getElementById('soundOffIcon');
+
+      const canvasStage = document.getElementById('canvasStage');
+      const canvas = document.getElementById('shaftCanvas');
+      const ctx = canvas.getContext('2d');
+
+      let width = 360;
+      let height = 320;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function getRowSpacing() {
+        return Math.max(76, Math.min(114, Math.round(height * 0.28)));
+      }
+
+      function resizeCanvas() {
+        const rect = canvasStage.getBoundingClientRect();
+        width = Math.max(260, Math.floor(rect.width));
+        height = Math.max(200, Math.floor(rect.height));
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (bgCrystals.length === 0) {
+          for (let i = 0; i < 20; i++) {
+            bgCrystals.push({
+              x: Math.random(),
+              y: Math.random() * 1800,
+              size: 8 + Math.random() * 16,
+              hue: [48, 355, 145, -1][Math.floor(Math.random() * 4)],
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+      }
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => resizeCanvas());
+        ro.observe(canvasStage);
+      }
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // ==========================================
+      // 6. LÓGICA DE RONDA Y ACTUALIZACIÓN UI
+      // ==========================================
+      function buildShaftRows(mode) {
+        const rows = [];
+        for (let lvl = 0; lvl < MAX_LEVELS; lvl++) {
+          const tiles = Array(mode.cols).fill('safe');
+          let placed = 0;
+          while (placed < mode.traps) {
+            const idx = Math.floor(Math.random() * mode.cols);
+            if (tiles[idx] === 'safe') {
+              tiles[idx] = 'trap';
+              placed++;
+            }
+          }
+          rows.push({
+            level: lvl + 1,
+            tiles,
+            revealed: false,
+            chosenIdx: -1
+          });
+        }
+        return rows;
+      }
+
+      function formatMoney(num) {
+        return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function updateUI() {
+        const mode = RISK_MODES[state.riskKey];
+        const winPct = ((mode.safe / mode.cols) * 100).toFixed(mode.cols === 3 ? 1 : 0);
+        const stepMult = getStepFactor(mode).toFixed(2);
+        riskOddsSummary.textContent = `${winPct}% éxito • ${stepMult}x/nv`;
+        if (maxBetHint) maxBetHint.textContent = formatMoney(state.balance);
+
+        const curMult = getMultiplierForLevel(mode, state.currentLevel);
+        const nxtMult = state.currentLevel < MAX_LEVELS
+          ? getMultiplierForLevel(mode, state.currentLevel + 1)
+          : curMult;
+
+        currentMultText.textContent = `${curMult.toFixed(2)}x`;
+        if (nextMultText) nextMultText.textContent = `${nxtMult.toFixed(2)}x`;
+
+        const payout = state.currentLevel > 0 ? state.betAmount * curMult : 0;
+        livePayoutText.textContent = `$${formatMoney(payout)}`;
+
+        const isRunning = state.phase === 'playing' || state.phase === 'digging';
+
+        betInput.disabled = isRunning;
+        betHalfBtn.disabled = isRunning;
+        betDoubleBtn.disabled = isRunning;
+        betMaxBtn.disabled = isRunning;
+        riskButtons.forEach(btn => {
+          btn.disabled = isRunning;
+          btn.classList.toggle('active', btn.dataset.risk === state.riskKey);
+        });
+
+        if (isRunning) {
+          newExpeditionBtn.classList.add('hidden');
+          activeControlsGroup.classList.remove('hidden');
+          excavateBtn.disabled = state.phase === 'digging' || state.autoRun;
+          autoCountBtn.disabled = state.phase === 'digging' || state.autoRun;
+          cashOutBtn.disabled = state.phase === 'digging' || state.currentLevel === 0;
+          cashOutBtnLabel.textContent = state.currentLevel > 0
+            ? `RETIRAR $${formatMoney(payout)}`
+            : 'RETIRAR $0.00';
+        } else {
+          newExpeditionBtn.classList.remove('hidden');
+          activeControlsGroup.classList.add('hidden');
+        }
+
+        canvasLevelTag.textContent = Math.min(MAX_LEVELS, state.currentLevel + 1);
+
+        // Escalera lateral en pantallas de escritorio
+        if (desktopLadderGrid) {
+          desktopLadderGrid.innerHTML = '';
+          for (let i = 1; i <= MAX_LEVELS; i++) {
+            const m = getMultiplierForLevel(mode, i);
+            const active = isRunning && state.currentLevel + 1 === i;
+            const passed = state.currentLevel >= i;
+            const chip = document.createElement('div');
+            chip.className = active
+              ? 'rounded-lg px-2 py-1 text-center bg-amber-500/20 border border-amber-400 text-amber-200'
+              : passed
+                ? 'rounded-lg px-2 py-1 text-center bg-emerald-500/15 border border-emerald-400/40 text-emerald-300'
+                : 'rounded-lg px-2 py-1 text-center bg-slate-900/90 border border-slate-800 text-slate-400';
+            chip.innerHTML = `<div class="text-[9px] font-bold">NV ${i}</div><div class="mono text-[11px] font-extrabold">${m.toFixed(2)}x</div>`;
+            desktopLadderGrid.appendChild(chip);
+          }
+        }
+      }
+
+      function renderHistory() {
+        if (state.history.length > 200) state.history.length = 200;
+        try { localStorage.setItem(HIST_KEY, JSON.stringify(state.history)); } catch (e) {}
+        const total = state.history.length;
+        const wins = state.history.filter(h => h.won).length;
+        const net = state.history.reduce((a, h) => a + (h.won ? (h.payout || 0) - (h.bet || 0) : -(h.bet || 0)), 0);
+        historySummary.textContent = `Jugadas: ${total} · Ganadas: ${wins} · Neto: ${net < 0 ? '-' : '+'}$${formatMoney(Math.abs(net))}`;
+        if (total === 0) {
+          historyPills.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">Aún no hay jugadas. ¡Haz tu primera apuesta!</div>';
+          return;
+        }
+        historyPills.innerHTML = state.history.map((h, i) => {
+          const res = h.won ? (h.payout || 0) - (h.bet || 0) : -(h.bet || 0);
+          return `<div class="flex items-center justify-between rounded-xl px-3 py-2 border ${h.won ? 'bg-emerald-500/10 border-emerald-400/30' : 'bg-rose-500/10 border-rose-400/30'}">
+            <div><div class="text-[11px] font-bold text-slate-100">#${total - i} · ${h.risk || '—'} · NV ${h.level || '-'}</div>
+            <div class="mono text-[10px] text-slate-400">Apuesta $${formatMoney(h.bet || 0)}${h.won ? ' · Retiro $' + formatMoney(h.payout || 0) : ''}</div></div>
+            <div class="text-right"><div class="mono text-sm font-extrabold ${h.won ? 'text-emerald-300' : 'text-rose-400'}">${res < 0 ? '-' : '+'}$${formatMoney(Math.abs(res))}</div>
+            <div class="mono text-[10px] text-slate-400">${h.mult.toFixed(2)}x</div></div></div>`;
+        }).join('');
+      }
+
+      function startNewExpedition() {
+        audio.init();
+        hideFx();
+        state.plan = [];
+        state.autoRun = false;
+        let bet = parseFloat(betInput.value);
+        if (isNaN(bet) || bet < 1) bet = 1;
+
+        if (bet > state.balance) {
+          addFloatingText(width / 2, height * 0.45, '⚠️ SALDO INSUFICIENTE', '#fda4af', 1.0);
+          openDemoModal();
+          return;
+        }
+
+        state.betAmount = Number(bet.toFixed(2));
+        betInput.value = state.betAmount;
+        state.balance = Number((state.balance - state.betAmount).toFixed(2));
+        saveBalance(state.balance);
+
+        const mode = RISK_MODES[state.riskKey];
+        state.rows = buildShaftRows(mode);
+        state.currentLevel = 0;
+        state.phase = 'playing';
+        state.targetCameraY = 0;
+        state.explorer.state = 'idle';
+        state.explorer.targetX = width / 2;
+        state.explorer.squashX = 1.15;
+        state.explorer.squashY = 0.86;
+
+        audio.playPickaxe();
+        bannerDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+        bannerText.textContent = `Toca una veta para picar o usa PICAR AUTO`;
+        updateUI();
+      }
+
+      function excavateTile(tileIndex) {
+        if (state.phase !== 'playing') return;
+        const mode = RISK_MODES[state.riskKey];
+        const row = state.rows[state.currentLevel];
+        if (!row) return;
+
+        const chosenIdx = (typeof tileIndex === 'number' && tileIndex >= 0 && tileIndex < mode.cols)
+          ? tileIndex
+          : Math.floor(Math.random() * mode.cols);
+
+        state.phase = 'digging';
+        audio.playPickaxe();
+
+        if (tileRects[chosenIdx]) {
+          state.explorer.targetX = tileRects[chosenIdx].cx;
+        }
+        state.explorer.squashX = 0.8;
+        state.explorer.squashY = 1.22;
+        updateUI();
+
+        setTimeout(() => {
+          row.revealed = true;
+          row.chosenIdx = chosenIdx;
+
+          const result = row.tiles[chosenIdx];
+          const rect = tileRects[chosenIdx] || { cx: width / 2, cy: height * 0.55 };
+
+          if (result === 'trap') {
+            state.autoRun = false;
+            state.phase = 'busted';
+            state.explorer.state = 'hurt';
+            state.explorer.squashX = 1.38;
+            state.explorer.squashY = 0.62;
+            state.shake = Math.min(20, width * 0.045);
+            state.flashColor = '#f43f5e';
+            state.flashAlpha = 0.4;
+
+            audio.playTrapBoom();
+            emitParticles(rect.cx, rect.cy, '#f43f5e', 32, 1.35);
+            emitParticles(rect.cx, rect.cy, '#fb923c', 18, 1.1);
+            addFloatingText(rect.cx, rect.cy - 18, '💥 ¡TRAMPA!', '#fda4af', 1.15);
+            showBust();
+
+            bannerDot.className = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
+            bannerText.textContent = `Derrumbe en NV ${row.level} — Perdiste $${formatMoney(state.betAmount)}`;
+
+            state.history.unshift({ mult: 0, won: false, bet: state.betAmount, payout: 0, level: row.level, risk: mode.name });
+            renderHistory();
+            updateUI();
+            return;
+          }
+
+          state.currentLevel += 1;
+          const mult = getMultiplierForLevel(mode, state.currentLevel);
+          const payout = state.betAmount * mult;
+
+          state.explorer.state = 'idle';
+          state.explorer.squashX = 1.2;
+          state.explorer.squashY = 0.82;
+          state.shake = 6;
+          state.flashColor = '#fbbf24';
+          state.flashAlpha = 0.14;
+
+          audio.playGemWin(state.currentLevel - 1);
+          emitParticles(rect.cx, rect.cy, '#fbbf24', 20, 1.05);
+          emitParticles(rect.cx, rect.cy, '#34d399', 10, 0.85);
+          addFloatingText(rect.cx, rect.cy - 18, `✨ ${mult.toFixed(2)}x`, '#fde047', 1.1);
+
+          const spacing = getRowSpacing();
+          if (state.currentLevel >= 1) {
+            state.targetCameraY = (state.currentLevel - 0.35) * spacing;
+          }
+
+          if (state.currentLevel >= MAX_LEVELS) {
+            bannerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+            bannerText.textContent = `¡ABISMO COMPLETADO! ${mult.toFixed(2)}x`;
+            cashOutExpedition();
+            return;
+          }
+
+          state.phase = 'playing';
+          bannerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0';
+          bannerText.textContent = `Acumulado: $${formatMoney(payout)} — Retira o excava`;
+
+          if (state.autoRun && state.autoLeft > 0) {
+            state.autoLeft -= 1;
+            setTimeout(() => { if (state.autoRun && state.phase === 'playing') excavateTile(); }, 420);
+          } else {
+            state.autoRun = false;
+          }
+          updateUI();
+        }, 145);
+      }
+
+      function autoPick() {
+        if (state.phase !== 'playing' || state.autoRun) return;
+        state.autoRun = true;
+        state.autoLeft = state.autoCount - 1;
+        excavateTile();
+      }
+
+      function cashOutExpedition() {
+        if ((state.phase !== 'playing' && state.phase !== 'digging') || state.currentLevel <= 0) return;
+
+        const mode = RISK_MODES[state.riskKey];
+        const mult = getMultiplierForLevel(mode, state.currentLevel);
+        state.plan = [];
+        state.autoRun = false;
+        const payout = Number((state.betAmount * mult).toFixed(2));
+
+        state.balance = Number((state.balance + payout).toFixed(2));
+        saveBalance(state.balance);
+
+        state.phase = 'cashed';
+        state.explorer.state = 'win';
+        state.explorer.squashX = 0.85;
+        state.explorer.squashY = 1.24;
+        state.flashColor = '#10b981';
+        state.flashAlpha = 0.22;
+
+        audio.playCashOutCascade();
+
+        const cx = width / 2;
+        const cy = height * 0.48;
+        emitParticles(cx, cy, '#34d399', 26, 1.2);
+        addFloatingText(cx, cy - 22, `💰 +$${formatMoney(payout)}`, '#fde047', 1.2);
+        showWin(mult, payout);
+
+        const coinCount = Math.min(20, Math.max(8, Math.floor(mult * 5)));
+        for (let i = 0; i < coinCount; i++) {
+          flyingCoins.push({
+            x: cx + (Math.random() - 0.5) * (width * 0.25),
+            y: cy + (Math.random() - 0.5) * 30,
+            delay: i * 0.025,
+            progress: 0
+          });
+        }
+
+        bannerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        bannerText.textContent = `¡Retiro exitoso! +$${formatMoney(payout)} (${mult.toFixed(2)}x)`;
+
+        state.history.unshift({ mult, won: true, bet: state.betAmount, payout, level: state.currentLevel, risk: mode.name });
+        renderHistory();
+        updateUI();
+      }
+
+      // ==========================================
+      // 7. EVENTOS DE INTERFAZ Y TOQUE EN CANVAS
+      // ==========================================
+      newExpeditionBtn.addEventListener('click', startNewExpedition);
+      excavateBtn.addEventListener('click', autoPick);
+      autoCountBtn.addEventListener('click', () => {
+        if (state.autoRun) return;
+        state.autoCount = state.autoCount % 5 + 1;
+        autoCountBtn.firstElementChild.textContent = '×' + state.autoCount;
+      });
+      cashOutBtn.addEventListener('click', cashOutExpedition);
+
+      riskButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.phase === 'playing' || state.phase === 'digging') return;
+          state.riskKey = btn.dataset.risk;
+          const mode = RISK_MODES[state.riskKey];
+          state.rows = buildShaftRows(mode);
+          state.currentLevel = 0;
+          state.plan = [];
+          state.phase = 'idle';
+          state.targetCameraY = 0;
+          bannerText.textContent = `Modo ${mode.name}: ${mode.safe}/${mode.cols} vetas seguras`;
+          updateUI();
+        });
+      });
+
+      betInput.addEventListener('input', () => {
+        let v = parseFloat(betInput.value);
+        if (isNaN(v) || v < 0) v = 0;
+        state.betAmount = v;
+        updateUI();
+      });
+
+      betHalfBtn.addEventListener('click', () => {
+        const cur = Math.max(1, parseFloat(betInput.value) || 1);
+        state.betAmount = Math.max(1, Number((cur / 2).toFixed(2)));
+        betInput.value = state.betAmount;
+        updateUI();
+      });
+
+      betDoubleBtn.addEventListener('click', () => {
+        const cur = Math.max(1, parseFloat(betInput.value) || 1);
+        state.betAmount = Math.min(state.balance, Number((cur * 2).toFixed(2)));
+        betInput.value = state.betAmount;
+        updateUI();
+      });
+
+      betMaxBtn.addEventListener('click', () => {
+        state.betAmount = Math.max(1, Number(state.balance.toFixed(2)));
+        betInput.value = state.betAmount;
+        updateUI();
+      });
+
+      function openDemoModal() {
+        customDemoInput.value = Math.max(100, Math.round(state.balance) || 1000);
+        demoModal.classList.remove('hidden');
+      }
+      function closeDemoModal() {
+        demoModal.classList.add('hidden');
+      }
+      function applyDemoBalance(amount) {
+        const clean = Math.max(1, Math.min(10000000, Number(amount) || 1000));
+        state.balance = Number(clean.toFixed(2));
+        saveBalance(state.balance);
+        if (state.betAmount > state.balance) {
+          state.betAmount = Math.max(1, Number((state.balance / 10).toFixed(2)));
+          betInput.value = state.betAmount;
+        }
+        audio.playGemWin(4);
+        addFloatingText(width / 2, height * 0.4, `💰 SALDO: $${formatMoney(state.balance)}`, '#fde047', 1.05);
+        updateUI();
+        closeDemoModal();
+      }
+
+      openDemoModalBtn.addEventListener('click', openDemoModal);
+      closeDemoModalBtn.addEventListener('click', closeDemoModal);
+      demoModal.addEventListener('click', (e) => {
+        if (e.target === demoModal) closeDemoModal();
+      });
+      presetDemoBtns.forEach(btn => {
+        btn.addEventListener('click', () => applyDemoBalance(parseFloat(btn.dataset.preset)));
+      });
+      applyCustomDemoBtn.addEventListener('click', () => applyDemoBalance(parseFloat(customDemoInput.value)));
+
+      const historyModal = document.getElementById('historyModal');
+      const rulesModal = document.getElementById('rulesModal');
+      document.getElementById('openHistoryBtn').addEventListener('click', () => { renderHistory(); historyModal.classList.remove('hidden'); });
+      document.getElementById('openRulesBtn').addEventListener('click', () => rulesModal.classList.remove('hidden'));
+      document.getElementById('closeHistoryBtn').addEventListener('click', () => historyModal.classList.add('hidden'));
+      document.getElementById('closeRulesBtn').addEventListener('click', () => rulesModal.classList.add('hidden'));
+      [historyModal, rulesModal].forEach(m => m.addEventListener('click', (e) => { if (e.target === m) m.classList.add('hidden'); }));
+
+      muteBtn.addEventListener('click', () => {
+        const m = audio.toggleMute();
+        soundOnIcon.classList.toggle('hidden', m);
+        soundOffIcon.classList.toggle('hidden', !m);
+      });
+
+      function getCanvasPoint(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: clientX - rect.left,
+          y: clientY - rect.top
+        };
+      }
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (state.phase !== 'playing') {
+          state.hoveredTileIdx = -1;
+          canvas.style.cursor = 'default';
+          return;
+        }
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+        let hit = -1;
+        for (let i = 0; i < tileRects.length; i++) {
+          const r = tileRects[i];
+          if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+            hit = i;
+            break;
+          }
+        }
+        state.hoveredTileIdx = hit;
+        canvas.style.cursor = hit !== -1 ? 'pointer' : 'default';
+      });
+
+      canvas.addEventListener('click', (e) => {
+        if (state.phase !== 'playing' || state.autoRun) return;
+        const pt = getCanvasPoint(e.clientX, e.clientY);
+        for (let i = 0; i < tileRects.length; i++) {
+          const r = tileRects[i];
+          if (pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h) {
+            excavateTile(i);
+            return;
+          }
+        }
+      });
+
+      // ==========================================
+      // 8. RENDERIZADO PROPORCIONAL EN CANVAS 2D
+      // ==========================================
+      function emitParticles(x, y, color, count = 20, speedScale = 1) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (45 + Math.random() * 150) * speedScale;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 25,
+            gravity: 240,
+            size: 2 + Math.random() * 3.5,
+            color,
+            alpha: 1,
+            decay: 1.25 + Math.random()
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color, scale = 1) {
+        floatingTexts.push({
+          x,
+          y,
+          vy: -42,
+          text,
+          color,
+          alpha: 1,
+          scale
+        });
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      const RB = ['#fde047', '#ffffff', '#ef4444', '#22c55e', '#fbbf24', '#f87171', '#4ade80'];
+      const bgMiners = [];
+      const winFx = document.getElementById('winFx'), wfTitle = document.getElementById('wfTitle');
+      const wfAmt = document.getElementById('wfAmt'), wfMult = document.getElementById('wfMult');
+      let fxTimer = 0, fxRaf = 0;
+
+      function hideFx() {
+        winFx.classList.remove('on', 'bust');
+        clearTimeout(fxTimer); cancelAnimationFrame(fxRaf);
+      }
+      function showWin(mult, payout) {
+        hideFx();
+        const tier = mult >= 15 ? 3 : mult >= 5 ? 2 : mult >= 2 ? 1 : 0;
+        wfTitle.textContent = ['¡GANASTE!', '¡GRAN PREMIO!', '¡MEGA WIN!', '¡SÚPER MEGA WIN!'][tier];
+        wfMult.textContent = `${mult.toFixed(2)}x`;
+        winFx.dataset.tier = tier;
+        winFx.classList.add('on');
+        const t0 = performance.now();
+        (function tick(n) {
+          const k = Math.min(1, (n - t0) / 1100);
+          wfAmt.textContent = '+$' + formatMoney(payout * (1 - Math.pow(1 - k, 3)));
+          if (k < 1) fxRaf = requestAnimationFrame(tick);
+        })(t0);
+        for (let w = 0; w < 2 + tier * 2; w++) {
+          setTimeout(() => RB.forEach((c, i) => emitParticles(width * (i + 0.5) / 7, height * 0.2, c, 9, 1.15)), w * 260);
+        }
+        fxTimer = setTimeout(hideFx, 2400 + tier * 500);
+      }
+      function showBust() {
+        hideFx();
+        wfTitle.textContent = '¡DERRUMBE!';
+        wfAmt.textContent = '-$' + formatMoney(state.betAmount);
+        wfMult.textContent = '';
+        winFx.classList.add('on', 'bust');
+        fxTimer = setTimeout(hideFx, 1500);
+      }
+
+      function glint(x, y, r, c) {
+        ctx.save(); ctx.fillStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.moveTo(x, y - r);
+        ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r);
+        ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r);
+        ctx.fill(); ctx.restore();
+      }
+
+      function drawMinerSil(x, y, s, t, ph) {
+        const sw = Math.sin(t * 3 + ph);
+        ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+        ctx.fillStyle = 'rgba(30, 10, 70, 0.9)';
+        ctx.beginPath(); ctx.moveTo(-26, 24); ctx.lineTo(-10, 6); ctx.lineTo(8, 10); ctx.lineTo(30, 24); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(6, 1, 20, 0.92)'; ctx.strokeStyle = 'rgba(6, 1, 20, 0.92)'; ctx.lineCap = 'round';
+        ctx.fillRect(-5, 2, 4, 6); ctx.fillRect(1, 2, 4, 6);
+        ctx.beginPath(); ctx.roundRect(-6, -9, 12, 12, 3); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -14, 4.5, 0, 6.3); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -16, 5.6, Math.PI, 0); ctx.fill(); ctx.fillRect(-7, -16, 14, 1.6);
+        ctx.save(); ctx.translate(5, -6); ctx.rotate(0.4 + sw * 0.8);
+        ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(0, -16); ctx.stroke();
+        ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, -13, 5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.95)'; ctx.shadowColor = '#fde047'; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(0, -17, 1.6, 0, 6.3); ctx.fill();
+        ctx.restore();
+        if (sw > 0.88) glint(x + 20 * s, y - 12 * s, 6 * s * (sw - 0.8) * 5, '#fff3a8');
+      }
+
+      function drawGem(cx, cy, s, col, t) {
+        ctx.save(); ctx.translate(cx, cy);
+        const P = [[-0.55, -0.7], [0.55, -0.7], [1, -0.15], [0, 1], [-1, -0.15]];
+        const poly = (pts) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * s, q[1] * s) : ctx.moveTo(q[0] * s, q[1] * s)); ctx.closePath(); };
+        ctx.shadowColor = col; ctx.shadowBlur = 10;
+        poly(P); ctx.fillStyle = col; ctx.fill(); ctx.shadowBlur = 0;
+        poly([P[0], P[1], P[2], P[4]]); ctx.fillStyle = 'rgba(255,255,255,0.38)'; ctx.fill();
+        poly([P[4], P[3], [0, -0.15]]); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+        poly([P[2], P[3], [0, -0.15]]); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill();
+        poly(P); ctx.strokeStyle = 'rgba(30,10,60,0.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+        const k = 0.5 + 0.5 * Math.sin(t * 5 + s);
+        ctx.fillStyle = '#fff'; ctx.beginPath();
+        const sx = -s * 0.3, sy = -s * 0.45, r = s * 0.32 * k;
+        ctx.moveTo(sx, sy - r); ctx.lineTo(sx + r * 0.25, sy - r * 0.25); ctx.lineTo(sx + r, sy); ctx.lineTo(sx + r * 0.25, sy + r * 0.25);
+        ctx.lineTo(sx, sy + r); ctx.lineTo(sx - r * 0.25, sy + r * 0.25); ctx.lineTo(sx - r, sy); ctx.lineTo(sx - r * 0.25, sy - r * 0.25);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBomb(cx, cy, s, boom, t) {
+        ctx.save(); ctx.translate(cx, cy);
+        if (boom) {
+          [[1.5, 0.9, '#fb923c'], [1.0, 0.5, '#fde047']].forEach(([a, b, c]) => {
+            ctx.fillStyle = c; ctx.beginPath();
+            for (let i = 0; i < 16; i++) { const r = (i % 2 ? b : a) * s, an = i * Math.PI / 8; ctx.lineTo(Math.cos(an) * r, Math.sin(an) * r); }
+            ctx.closePath(); ctx.fill();
+          });
+        } else {
+          const g = ctx.createRadialGradient(-s * 0.3, -s * 0.2, s * 0.1, 0, s * 0.1, s * 0.85);
+          g.addColorStop(0, '#94a3b8'); g.addColorStop(1, '#0f172a');
+          ctx.fillStyle = g; ctx.strokeStyle = '#020617'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(0, s * 0.1, s * 0.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#a16207'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(s * 0.3, -s * 0.6); ctx.quadraticCurveTo(s * 0.6, -s * 0.9, s * 0.8, -s * 0.85); ctx.stroke();
+          ctx.fillStyle = Math.sin(t * 18) > 0 ? '#fde047' : '#fb923c';
+          ctx.beginPath(); ctx.arc(s * 0.82, -s * 0.87, s * 0.2, 0, 6.3); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.arc(-s * 0.3, -s * 0.2, s * 0.17, 0, 6.3); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawRock(cx, cy, s, t, k) {
+        ctx.save(); ctx.translate(cx, cy);
+        const g = ctx.createLinearGradient(0, -s, 0, s);
+        g.addColorStop(0, '#b9a3ff'); g.addColorStop(1, '#4c2a9a');
+        ctx.fillStyle = g; ctx.strokeStyle = '#1e0b4d'; ctx.lineWidth = 1.5; ctx.beginPath();
+        [[-1, 0.3], [-0.7, -0.7], [-0.1, -1], [0.7, -0.75], [1, 0.1], [0.65, 0.8], [-0.5, 0.85]].forEach((q, i) => i ? ctx.lineTo(q[0] * s, q[1] * s) : ctx.moveTo(q[0] * s, q[1] * s));
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.shadowColor = '#fde047'; ctx.shadowBlur = 8;
+        [[-0.35, -0.2, 0.2], [0.3, 0.15, 0.26], [-0.05, 0.5, 0.16]].forEach((v, i) => {
+          ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 4 + i + k);
+          ctx.beginPath(); ctx.arc(v[0] * s, v[1] * s, v[2] * s, 0, 6.3); ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      function drawExplorer(x, y, time, charScale) {
+        const e = state.explorer, hurt = e.state === 'hurt', win = e.state === 'win';
+        const bob = Math.sin(time * 3.5) * 2.5 * charScale, swing = Math.sin(time * 3.1) * 0.22;
+        const strike = Math.max(0, e.squashY - 1) * 3;
+        ctx.save();
+        ctx.translate(x, y + bob);
+        ctx.scale(charScale * 1.05, charScale * 1.05);
+
+        ctx.strokeStyle = 'rgba(253,224,71,0.6)'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(0, -110); ctx.lineTo(0, -22); ctx.stroke();
+
+        const lx = Math.sin(swing) * 5, ly = -17;
+        const rad = ctx.createRadialGradient(lx, ly, 2, lx, ly + 30, 105);
+        rad.addColorStop(0, hurt ? 'rgba(244,63,94,0.32)' : win ? 'rgba(74,222,128,0.34)' : 'rgba(253,224,71,0.34)');
+        rad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rad; ctx.beginPath(); ctx.arc(lx, ly + 25, 105, 0, Math.PI * 2); ctx.fill();
+
+        ctx.scale(e.squashX, e.squashY);
+        ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = '#2b1408'; ctx.lineWidth = 1.6;
+
+        // pico
+        ctx.save(); ctx.translate(13.5, 10); ctx.rotate(0.45 + swing * 0.6 + strike);
+        ctx.strokeStyle = '#2b1408'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 9); ctx.lineTo(0, -24); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, -17, 8.5, Math.PI * 1.1, Math.PI * 1.9); ctx.lineWidth = 6; ctx.stroke();
+        ctx.strokeStyle = '#a0662c'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.moveTo(0, 9); ctx.lineTo(0, -24); ctx.stroke();
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(0, -17, 8.5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+        ctx.restore();
+
+        // piernas y botas
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillRect(-8, 15, 6.5, 6); ctx.strokeRect(-8, 15, 6.5, 6); ctx.fillRect(1.5, 15, 6.5, 6); ctx.strokeRect(1.5, 15, 6.5, 6);
+        ctx.fillStyle = '#7c3f12';
+        [-9.5, 0].forEach(bx => { ctx.beginPath(); ctx.roundRect(bx, 20.5, 9.5, 5, 2); ctx.fill(); ctx.stroke(); });
+
+        // torso: overol + chaleco reflectivo
+        ctx.fillStyle = '#2563eb'; ctx.beginPath(); ctx.roundRect(-11, 3, 22, 14, 4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.roundRect(-11, 3, 22, 10, 3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fef9c3'; ctx.fillRect(-10.2, 5.8, 20.4, 1.8); ctx.fillRect(-10.2, 9.3, 20.4, 1.8);
+
+        // brazo izquierdo (saluda al ganar)
+        const lh = win ? [-17, -5 + Math.sin(time * 12) * 2] : [-13.5, 13];
+        ctx.strokeStyle = '#2b1408'; ctx.lineWidth = 6.4; ctx.beginPath(); ctx.moveTo(-10.5, 5.5); ctx.lineTo(lh[0], lh[1]); ctx.stroke();
+        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(-10.5, 5.5); ctx.lineTo(lh[0], lh[1]); ctx.stroke();
+        ctx.fillStyle = '#f2b98a'; ctx.strokeStyle = '#2b1408'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(lh[0], lh[1], 3, 0, 6.3); ctx.fill(); ctx.stroke();
+
+        // cara
+        ctx.fillStyle = '#f2b98a'; ctx.beginPath(); ctx.arc(0, -6.5, 9.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (hurt) { ctx.fillStyle = 'rgba(30,20,20,0.45)'; ctx.beginPath(); ctx.arc(0, -6.5, 9.3, 0, Math.PI * 2); ctx.fill(); }
+        else { ctx.fillStyle = 'rgba(244,114,182,0.55)'; ctx.beginPath(); ctx.arc(-6, -2.8, 1.9, 0, 6.3); ctx.arc(6, -2.8, 1.9, 0, 6.3); ctx.fill(); }
+        const blink = (time % 3.2) > 3.07;
+        if (hurt) {
+          ctx.strokeStyle = '#2b1408'; ctx.lineWidth = 1.5; ctx.beginPath();
+          [-3.4, 3.4].forEach(ex => { ctx.moveTo(ex - 1.8, -8.3); ctx.lineTo(ex + 1.8, -4.7); ctx.moveTo(ex + 1.8, -8.3); ctx.lineTo(ex - 1.8, -4.7); });
+          ctx.stroke();
+        } else if (blink) {
+          ctx.strokeStyle = '#2b1408'; ctx.lineWidth = 1.5; ctx.beginPath();
+          ctx.moveTo(-5, -6.5); ctx.lineTo(-1.8, -6.5); ctx.moveTo(1.8, -6.5); ctx.lineTo(5, -6.5); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(-3.4, -6.5, 2.3, 2.7, 0, 0, 6.3); ctx.ellipse(3.4, -6.5, 2.3, 2.7, 0, 0, 6.3); ctx.fill();
+          ctx.fillStyle = '#1a0f05'; ctx.beginPath(); ctx.arc(-3.4 + swing * 2, -6.2, 1.25, 0, 6.3); ctx.arc(3.4 + swing * 2, -6.2, 1.25, 0, 6.3); ctx.fill();
+        }
+        ctx.fillStyle = '#e8a070'; ctx.beginPath(); ctx.arc(0, -3.3, 1.8, 0, 6.3); ctx.fill();
+        ctx.fillStyle = '#5b3a1e'; ctx.beginPath(); ctx.ellipse(-2.8, -1.4, 3.3, 1.5, 0.25, 0, 6.3); ctx.ellipse(2.8, -1.4, 3.3, 1.5, -0.25, 0, 6.3); ctx.fill();
+        ctx.strokeStyle = '#5a1a1a'; ctx.fillStyle = '#7f1d1d'; ctx.lineWidth = 1.3;
+        if (hurt) { ctx.beginPath(); ctx.ellipse(0, 1.1, 1.6, 1.3, 0, 0, 6.3); ctx.fill(); }
+        else if (win) { ctx.beginPath(); ctx.arc(0, 0.2, 2.5, 0, Math.PI); ctx.fill(); }
+        else { ctx.beginPath(); ctx.arc(0, -0.7, 2.5, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke(); }
+
+        // casco amarillo con lámpara
+        ctx.save(); if (hurt) ctx.rotate(0.16);
+        ctx.strokeStyle = '#2b1408'; ctx.lineWidth = 1.6;
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, -12, 10, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde68a'; ctx.fillRect(-1.6, -22, 3.2, 8);
+        ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.roundRect(-12, -13.2, 24, 3.2, 1.6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(0, -17, 3.5, 0, 6.3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = hurt ? '#fb7185' : '#fffbeb'; ctx.shadowColor = hurt ? '#f43f5e' : '#fde047'; ctx.shadowBlur = 12;
+        ctx.beginPath(); ctx.arc(0, -17, 2, 0, 6.3); ctx.fill();
+        ctx.restore();
+
+        // brazo derecho sujeta el pico
+        ctx.strokeStyle = '#2b1408'; ctx.lineWidth = 6.4; ctx.beginPath(); ctx.moveTo(10.5, 5.5); ctx.lineTo(13.5, 10); ctx.stroke();
+        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 4.2; ctx.beginPath(); ctx.moveTo(10.5, 5.5); ctx.lineTo(13.5, 10); ctx.stroke();
+        ctx.fillStyle = '#f2b98a'; ctx.strokeStyle = '#2b1408'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(13.5, 10, 3, 0, 6.3); ctx.fill(); ctx.stroke();
+
+        ctx.restore();
+      }
+
+      let lastTime = performance.now();
+
+      function update(dt) {
+        state.displayBalance = lerp(state.displayBalance, state.balance, Math.min(1, dt * 15));
+        balanceDisplay.textContent = formatMoney(state.displayBalance);
+
+        state.cameraY = lerp(state.cameraY, state.targetCameraY, Math.min(1, dt * 6.5));
+        state.explorer.x = lerp(state.explorer.x, state.explorer.targetX || width / 2, Math.min(1, dt * 12));
+        state.explorer.squashX = lerp(state.explorer.squashX, 1, Math.min(1, dt * 10));
+        state.explorer.squashY = lerp(state.explorer.squashY, 1, Math.min(1, dt * 10));
+
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 55);
+        if (state.flashAlpha > 0) state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.25);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += p.gravity * dt;
+          p.alpha -= p.decay * dt;
+          if (p.alpha <= 0) particles.splice(i, 1);
+        }
+
+        const targetCoinX = width - 48;
+        const targetCoinY = 18;
+        for (let i = flyingCoins.length - 1; i >= 0; i--) {
+          const c = flyingCoins[i];
+          if (c.delay > 0) {
+            c.delay -= dt;
+            continue;
+          }
+          c.progress += dt * 2.6;
+          c.x = lerp(c.x, targetCoinX, Math.min(1, dt * 8));
+          c.y = lerp(c.y, targetCoinY, Math.min(1, dt * 8));
+          if (Math.hypot(c.x - targetCoinX, c.y - targetCoinY) < 18 || c.progress >= 1) {
+            flyingCoins.splice(i, 1);
+          }
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y += ft.vy * dt;
+          ft.vy *= 0.96;
+          ft.alpha -= dt * 0.95;
+          if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+        }
+      }
+
+      function render(nowSec) {
+        ctx.save();
+
+        // Fondo degradado subterráneo
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+        bgGrad.addColorStop(0, '#1a0838');
+        bgGrad.addColorStop(0.55, '#2b1166');
+        bgGrad.addColorStop(1, '#3d1a80');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        if (state.shake > 0.2) {
+          ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+        }
+
+        // Cristales de fondo (proporcionales al ancho)
+        for (const cr of bgCrystals) {
+          const cx = cr.x * width;
+          const py = ((cr.y - state.cameraY * 0.35) % (height + 120) + (height + 120)) % (height + 120) - 60;
+          const glow = 0.14 + Math.sin(nowSec * 2.2 + cr.phase) * 0.07;
+          const cc = cr.hue < 0 ? `rgba(255,255,255,${glow + 0.12})` : `hsla(${cr.hue}, 90%, 60%, ${glow + 0.1})`;
+          if (cr.hue === 145) {
+            ctx.save();
+            ctx.fillStyle = cc; ctx.shadowColor = cc; ctx.shadowBlur = 8;
+            ctx.font = `800 ${Math.round(cr.size * 1.1)}px "Lilita One", sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('$', cx, py);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = cc;
+            ctx.beginPath();
+            ctx.moveTo(cx, py - cr.size);
+            ctx.lineTo(cx + cr.size * 0.45, py);
+            ctx.lineTo(cx, py + cr.size);
+            ctx.lineTo(cx - cr.size * 0.45, py);
+            ctx.closePath();
+            ctx.fill();
+          }
+          if (glow > 0.17) glint(cx + cr.size * 0.25, py - cr.size * 0.45, cr.size * 0.6 * glow * 4, cc);
+        }
+
+        // Paredes laterales proporcionales (nunca roban espacio en pantallas pequeñas)
+        const wallW = Math.max(6, Math.min(26, Math.round(width * 0.025)));
+        // Montaña con mineros trabajando al fondo
+        const cy0 = -state.cameraY * 0.2;
+        const ridge = (base, amp, k, col) => {
+          ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, height);
+          for (let i = 0; i <= 8; i++) ctx.lineTo(width * i / 8, base + cy0 + Math.sin(i * 1.9 + k) * amp + (i % 2 ? -amp * 0.5 : amp * 0.3));
+          ctx.lineTo(width, height); ctx.closePath(); ctx.fill();
+        };
+        ridge(height * 0.30, height * 0.06, 0, 'rgba(70, 28, 140, 0.55)');
+        ridge(height * 0.45, height * 0.07, 2, 'rgba(22, 6, 56, 0.8)');
+        if (!bgMiners.length) {
+          for (let i = 0; i < 7; i++) bgMiners.push({ x: (i + 0.5) / 7 + (Math.random() - 0.5) * 0.08, y: Math.random() * 1500, s: 0.8 + Math.random() * 0.5, ph: Math.random() * 6.3 });
+        }
+        for (const m of bgMiners) {
+          const my = (((m.y - state.cameraY * 0.3) % (height + 160)) + (height + 160)) % (height + 160) - 80;
+          drawMinerSil(m.x * width, my, m.s, nowSec, m.ph);
+        }
+        const wl = ctx.createLinearGradient(0, 0, wallW, 0); wl.addColorStop(0, '#10052b'); wl.addColorStop(1, '#3b1a7a');
+        ctx.fillStyle = wl; ctx.fillRect(0, 0, wallW, height);
+        const wr = ctx.createLinearGradient(width - wallW, 0, width, 0); wr.addColorStop(0, '#3b1a7a'); wr.addColorStop(1, '#10052b');
+        ctx.fillStyle = wr; ctx.fillRect(width - wallW, 0, wallW, height);
+        ctx.fillStyle = '#fbbf24'; ctx.fillRect(wallW - 2, 0, 2, height); ctx.fillRect(width - wallW, 0, 2, height);
+        const bulbR = Math.min(3, wallW / 3);
+        for (let by = -(state.cameraY % 40); by < height; by += 40) {
+          const on = (Math.floor((by + state.cameraY) / 40) + Math.floor(nowSec * 2)) % 2 === 0;
+          ctx.fillStyle = on ? '#fde047' : '#f472b6'; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 6;
+          ctx.beginPath(); ctx.arc(wallW / 2 - 1, by, bulbR, 0, 6.3); ctx.arc(width - wallW / 2 + 1, by, bulbR, 0, 6.3); ctx.fill();
+        }
+        ctx.shadowBlur = 0;
+
+        const mode = RISK_MODES[state.riskKey];
+        if (state.rows.length === 0) {
+          state.rows = buildShaftRows(mode);
+        }
+
+        // Cálculo responsivo de filas, tarjetas y fuentes
+        const rowSpacing = getRowSpacing();
+        const tileH = Math.max(54, Math.min(82, Math.round(rowSpacing * 0.72)));
+        const charScale = Math.max(0.68, Math.min(1.05, Math.min(width / 420, height / 420)));
+        const topHeaderPad = 38;
+        const startTopY = Math.max(78, Math.round(height * 0.24)) + topHeaderPad * 0.3 - state.cameraY;
+
+        const innerPad = Math.max(6, Math.min(14, Math.round(width * 0.022)));
+        const badgeW = Math.max(46, Math.min(72, Math.round(width * 0.145)));
+        const gridLeft = wallW + innerPad;
+        const gridWidth = Math.max(150, width - (wallW + innerPad) * 2 - badgeW - 6);
+
+        tileRects.length = 0;
+        state.undoRect = null;
+
+        // Posición del explorador encima de la fila activa
+        const activeLvl = state.phase === 'playing'
+          ? Math.min(MAX_LEVELS, state.currentLevel + state.plan.length)
+          : state.currentLevel;
+        const activeRowY = startTopY + Math.min(activeLvl, MAX_LEVELS - 1) * rowSpacing;
+        const explorerY = Math.max(56, Math.min(height - tileH - 36, activeRowY - 26 * charScale));
+        drawExplorer(state.explorer.x || (gridLeft + gridWidth / 2), explorerY, nowSec, charScale);
+
+        const badgeFontLv = Math.max(8, Math.min(10, Math.round(badgeW * 0.15)));
+        const badgeFontMult = Math.max(10, Math.min(13, Math.round(badgeW * 0.19)));
+
+        for (let rIdx = 0; rIdx < MAX_LEVELS; rIdx++) {
+          const row = state.rows[rIdx];
+          const ry = startTopY + rIdx * rowSpacing;
+          if (ry < -rowSpacing || ry > height + rowSpacing) continue;
+
+          const isCurrentActive = (state.phase === 'playing' || state.phase === 'digging') && rIdx === activeLvl;
+          const mult = getMultiplierForLevel(mode, rIdx + 1);
+
+          if (isCurrentActive) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(253, 224, 71, ${0.7 + Math.sin(nowSec * 5) * 0.25})`;
+            ctx.lineWidth = 2.2; ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 14;
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.09)';
+            ctx.beginPath();
+            ctx.roundRect(gridLeft - 4, ry - 4, gridWidth + badgeW + 14, tileH + 8, 14);
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+
+          const badgeX = gridLeft + gridWidth + 6;
+          const badgeH = Math.min(54, tileH - 4);
+          const badgeY = ry + (tileH - badgeH) / 2;
+          ctx.save();
+          const bgd = ctx.createLinearGradient(0, badgeY, 0, badgeY + badgeH);
+          if (row.revealed) { bgd.addColorStop(0, '#4ade80'); bgd.addColorStop(1, '#15803d'); }
+          else if (isCurrentActive) { bgd.addColorStop(0, '#fff08a'); bgd.addColorStop(1, '#d97706'); }
+          else { bgd.addColorStop(0, '#3d1c85'); bgd.addColorStop(1, '#220f55'); }
+          ctx.fillStyle = bgd;
+          ctx.strokeStyle = row.revealed ? '#bbf7d0' : isCurrentActive ? '#fff3a8' : 'rgba(196,181,253,0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 11); ctx.fill(); ctx.stroke();
+          ctx.textAlign = 'center';
+          ctx.fillStyle = row.revealed ? '#dcfce7' : isCurrentActive ? '#6b3300' : '#a78bfa';
+          ctx.font = `700 ${badgeFontLv}px "Plus Jakarta Sans", sans-serif`;
+          ctx.fillText(`NV ${rIdx + 1}`, badgeX + badgeW / 2, badgeY + badgeH * 0.38);
+          ctx.fillStyle = row.revealed ? '#fff' : isCurrentActive ? '#3b1a00' : '#fde68a';
+          ctx.font = `800 ${badgeFontMult}px "JetBrains Mono", monospace`;
+          ctx.fillText(`${mult.toFixed(2)}x`, badgeX + badgeW / 2, badgeY + badgeH * 0.76);
+          ctx.restore();
+
+          const gap = Math.max(5, Math.min(10, Math.round(gridWidth * 0.025)));
+          const tileW = (gridWidth - gap * (mode.cols - 1)) / mode.cols;
+          const iconSize = Math.max(16, Math.min(26, Math.round(Math.min(tileW, tileH) * 0.38)));
+          const labelSize = Math.max(8, Math.min(10, Math.round(tileW * 0.14)));
+
+          for (let cIdx = 0; cIdx < mode.cols; cIdx++) {
+            const tx = gridLeft + cIdx * (tileW + gap);
+            const ty = ry;
+            if (isCurrentActive) {
+              tileRects.push({ x: tx, y: ty, w: tileW, h: tileH, cx: tx + tileW / 2, cy: ty + tileH / 2 });
+            }
+            const isHovered = isCurrentActive && state.hoveredTileIdx === cIdx;
+            const tileType = row.tiles[cIdx];
+            const isChosen = row.chosenIdx === cIdx;
+            const isSel = !row.revealed && rIdx >= state.currentLevel && state.plan[rIdx - state.currentLevel] === cIdx;
+            if (isSel && state.phase === 'playing' && rIdx === state.currentLevel + state.plan.length - 1) {
+              state.undoRect = { x: tx, y: ty, w: tileW, h: tileH };
+            }
+            const isSafe = tileType === 'safe';
+            const hw = tileW / 2, hh = tileH / 2;
+
+            ctx.save();
+            ctx.translate(tx + hw, ty + hh);
+            if (isHovered) ctx.scale(1.03, 1.03);
+
+            let c1, c2, edge;
+            if (!row.revealed) {
+              if (isSel) { c1 = '#ec4899'; c2 = '#9d174d'; edge = '#fff'; }
+              else if (isCurrentActive) { c1 = isHovered ? '#8b4df5' : '#6b30d6'; c2 = isHovered ? '#4b22b0' : '#341390'; edge = isHovered ? '#fde047' : '#fbbf24'; }
+              else { c1 = '#2d1766'; c2 = '#1a0c42'; edge = 'rgba(167,139,250,0.25)'; }
+            } else if (isSafe) {
+              c1 = isChosen ? '#22c55e' : '#241553'; c2 = isChosen ? '#15803d' : '#170c3a'; edge = isChosen ? '#bbf7d0' : 'rgba(52,211,153,0.3)';
+            } else {
+              c1 = isChosen ? '#ef4444' : '#3a1030'; c2 = isChosen ? '#991b1b' : '#240a22'; edge = isChosen ? '#fecaca' : 'rgba(244,63,94,0.3)';
+            }
+            const tg = ctx.createLinearGradient(0, -hh, 0, hh);
+            tg.addColorStop(0, c1); tg.addColorStop(1, c2);
+            if (isCurrentActive) { ctx.shadowColor = 'rgba(251,191,36,0.6)'; ctx.shadowBlur = isHovered ? 18 : 10; }
+            ctx.fillStyle = tg; ctx.strokeStyle = edge;
+            ctx.lineWidth = (isCurrentActive || isChosen) ? 2.2 : 1.2;
+            ctx.beginPath(); ctx.roundRect(-hw, -hh, tileW, tileH, 13); ctx.fill();
+            ctx.shadowBlur = 0; ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.14)';
+            ctx.beginPath(); ctx.roundRect(-hw + 3, -hh + 3, tileW - 6, hh * 0.8, [11, 11, 6, 6]); ctx.fill();
+
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            if (!row.revealed) {
+              if (isCurrentActive || isSel) {
+                drawRock(0, -tileH * 0.1, iconSize * 0.72, nowSec, cIdx);
+                ctx.fillStyle = isHovered ? '#fde047' : '#ede9fe';
+                ctx.font = `800 ${labelSize}px "Plus Jakarta Sans", sans-serif`;
+                ctx.fillText(isSel ? '✓ ELEGIDA' : 'PICAR', 0, tileH * 0.27);
+              } else {
+                ctx.globalAlpha = 0.4; ctx.font = `${iconSize}px serif`; ctx.fillText('🔒', 0, 0);
+              }
+            } else {
+              ctx.globalAlpha = isChosen ? 1 : 0.5;
+              const sz = (isChosen ? iconSize + 3 : iconSize - 2) * 0.62, iy = isChosen ? -tileH * 0.1 : 0;
+              if (isSafe) drawGem(0, iy, sz, RB[rIdx % 7], nowSec);
+              else drawBomb(0, iy, sz, isChosen, nowSec);
+              if (isChosen) {
+                ctx.globalAlpha = 1; ctx.fillStyle = '#fff';
+                ctx.font = `800 ${labelSize}px "Plus Jakarta Sans", sans-serif`;
+                ctx.fillText(isSafe ? 'ORO' : 'TRAMPA', 0, tileH * 0.27);
+              }
+            }
+            ctx.restore();
+          }
+        }
+
+        for (const p of particles) {
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        for (const c of flyingCoins) {
+          if (c.delay > 0) continue;
+          ctx.save(); ctx.translate(c.x, c.y);
+          ctx.scale(Math.max(0.25, Math.abs(Math.cos(c.progress * 14))), 1);
+          const cg = ctx.createRadialGradient(-2, -2, 1, 0, 0, 8);
+          cg.addColorStop(0, '#fff7ad'); cg.addColorStop(0.6, '#fbbf24'); cg.addColorStop(1, '#d97706');
+          ctx.fillStyle = cg; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.6;
+          ctx.shadowColor = '#fde047'; ctx.shadowBlur = 8;
+          ctx.beginPath(); ctx.arc(0, 0, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0; ctx.fillStyle = '#92400e'; ctx.font = '800 9px sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', 0, 0.5);
+          ctx.restore();
+        }
+
+        // Textos flotantes adaptados al ancho
+        const baseFloatSize = Math.max(12, Math.min(15, Math.round(width * 0.036)));
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.alpha);
+          ctx.font = `${Math.round(baseFloatSize * ft.scale * 1.15)}px "Lilita One", "Plus Jakarta Sans", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(40, 8, 80, 0.95)';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color; ctx.shadowColor = ft.color; ctx.shadowBlur = 10;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        if (state.flashAlpha > 0) {
+          ctx.fillStyle = state.flashColor;
+          ctx.globalAlpha = state.flashAlpha;
+          ctx.fillRect(0, 0, width, height);
+        }
+
+        ctx.restore();
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render(now / 1000);
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        syncViewportHeight();
+        resizeCanvas();
+        state.rows = buildShaftRows(RISK_MODES[state.riskKey]);
+        updateUI();
+        renderHistory();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>
